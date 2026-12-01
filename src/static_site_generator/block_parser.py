@@ -1,9 +1,9 @@
 import re
 from enum import Enum
 
-from htmlnode import LeafNode, ParentNode
-from inline_parser import text_to_textnodes
-from textnode import text_node_to_html_node
+from static_site_generator.htmlnode import LeafNode, ParentNode
+from static_site_generator.inline_parser import text_to_textnodes
+from static_site_generator.textnode import text_node_to_html_node
 
 
 class BlockType(Enum):

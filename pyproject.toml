@@ -1,0 +1,38 @@
+# Configuración del paquete. Es el "DNI" de la app: nombre, versión,
+# dependencias y comandos que instala. Ver docs/herramientas.md.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "static-site-generator"
+version = "0.0.1"
+description = "Generador de sitios estáticos con parser de Markdown propio, en Python puro"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Emanuel Grigolatto" }]
+keywords = ["static-site", "generator", "markdown", "blog"]
+dependencies = [
+    # Por ahora, cero dependencias de runtime: el parser es propio (stdlib).
+    # En F2 se sumarán Jinja2 y PyYAML, documentadas en docs/herramientas.md.
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.17",  # linter + formateador (ver .pre-commit-config.yaml)
+]
+
+[project.scripts]
+# Instala el comando `ssg` en el PATH del entorno virtual
+ssg = "static_site_generator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# Reglas: errores, pyflakes, imports ordenados, modernizaciones, bugs comunes
+select = ["E", "F", "I", "UP", "B"]

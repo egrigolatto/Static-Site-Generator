@@ -1,5 +1,6 @@
 import unittest
-from block_parser import (
+
+from static_site_generator.block_parser import (
     BlockType,
     block_to_block_type,
     markdown_to_blocks,

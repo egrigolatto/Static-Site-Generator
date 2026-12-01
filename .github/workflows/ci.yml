@@ -1,0 +1,29 @@
+name: CI
+
+# Corre en cada push y pull request: lint + suite de tests.
+# Si algo falla, la cruz roja aparece en la página del repo en GitHub.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar la app (modo editable, con extras de desarrollo)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Tests
+        run: python -m unittest discover -s tests -v

@@ -1,8 +1,7 @@
 import os
 import shutil
-import sys
 
-from block_parser import markdown_to_html_node
+from static_site_generator.block_parser import markdown_to_html_node
 
 
 def copy_directory(src, dst):
@@ -78,23 +77,22 @@ def generate_pages_recursive(dir_path_content, template_path, dest_dir_path, bas
             )
 
 
-def main():
-    basepath = sys.argv[1] if len(sys.argv) > 1 else "/"
+def build_site(basedir, basepath="/"):
+    """Genera el sitio de ejemplo del repositorio: static/ y content/ -> site/.
+
+    Modo transitorio (F0): hasta la Fase 2 la app no maneja "proyectos de
+    sitio" genéricos, y buildea el contenido de ejemplo que vive en el repo.
+    """
     # normalizar: siempre terminar en "/" (y no colapsar a "//")
     basepath = basepath.rstrip("/") + "/"
     print(f"Building site with basepath: {basepath}")
 
-    basedir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
     copy_directory(
-        os.path.join(basedir, "static"), os.path.join(basedir, "docs")
+        os.path.join(basedir, "static"), os.path.join(basedir, "site")
     )
     generate_pages_recursive(
         os.path.join(basedir, "content"),
         os.path.join(basedir, "template.html"),
-        os.path.join(basedir, "docs"),
+        os.path.join(basedir, "site"),
         basepath,
     )
-
-
-if __name__ == "__main__":
-    main()

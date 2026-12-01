@@ -1,0 +1,9 @@
+# Hooks que corren automáticamente antes de cada `git commit`.
+# Requiere: pip install pre-commit && pre-commit install (una sola vez).
+# El mismo chequeo lo garantiza la CI en cada push, aunque no uses esto local.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]

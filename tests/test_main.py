@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from main import extract_title, generate_page, generate_pages_recursive
+from static_site_generator.builder import extract_title, generate_page, generate_pages_recursive
 
 
 class TestExtractTitle(unittest.TestCase):
