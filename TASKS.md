@@ -1,7 +1,10 @@
 # Plan de tareas — Evolución a app gestora de sitios estáticos
 
 > Última actualización: 2026-12-01
-> Estado general: **Fase 0 completa** (pendiente de revisión) — Fase 1 siguiente
+> Estado general: **Fase 0 completa** (rama `develop` activa; revisión en curso)
+> Flujo: se trabaja en `develop`; merge a `main` y commits solo a pedido del usuario.
+> Nota: `docs/` no se versiona (documentación local); el README debe ser
+> autocontenido.
 
 ## Visión
 
