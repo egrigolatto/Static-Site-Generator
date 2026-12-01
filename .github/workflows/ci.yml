@@ -4,7 +4,7 @@ name: CI
 # Si algo falla, la cruz roja aparece en la página del repo en GitHub.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 jobs:
