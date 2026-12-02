@@ -14,6 +14,7 @@ from static_site_generator.tui import (
     NewProjectScreen,
     ProjectScreen,
     PromptModal,
+    RecentScreen,
     SiteApp,
 )
 
@@ -120,6 +121,26 @@ class TestTuiFlows(unittest.TestCase, RecentFilesMixin):
         root = create_project(os.path.join(tmp, "ya-visitado"))
         remember_project(root)
         self.assertEqual(recent_projects()[0], os.path.realpath(root))
+
+    def test_recent_flow_regression(self):
+        """Bug reportado por el usuario: 'Abrir reciente' crasheaba porque el
+        id del Button llevaba la ruta (caracteres inválidos para textual)."""
+        tmp = self.isolate_recent()
+        root = create_project(os.path.join(tmp, "visitado"))
+        remember_project(root)
+
+        async def scenario():
+            app = SiteApp()
+            async with app.run_test() as pilot:
+                await pilot.pause(0.2)
+                app.screen.query_one("#recent").press()
+                await pilot.pause(0.3)
+                assert isinstance(app.screen, RecentScreen)
+                app.screen.query_one("#recent-0").press()
+                await pilot.pause(0.4)
+                assert isinstance(app.screen, ProjectScreen), type(app.screen)
+
+        asyncio.run(scenario())
 
 
 if __name__ == "__main__":

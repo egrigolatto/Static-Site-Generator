@@ -13,6 +13,11 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [0.1.0] - 2026-12-02
 
+### Corregido
+- TUI: "Abrir reciente" crasheaba (id de botón construido con una ruta; los
+  ids de textual no aceptan `/` ni `.`). Reportado durante el dogfooding del
+  usuario; con test de regresión que ejercita el flujo completo del menú
+
 ### Añadido (Fase 6 — interfaz TUI)
 - `ssg` sin argumentos abre la app interactiva (textual): menú principal,
   recientes (MRU persistente), abrir por ruta, wizard de proyecto nuevo

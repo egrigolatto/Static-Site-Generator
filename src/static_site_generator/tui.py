@@ -116,10 +116,16 @@ class MenuScreen(Screen):
 
 
 class RecentScreen(Screen):
+    def __init__(self):
+        super().__init__()
+        self._paths = recent_projects()
+
     def compose(self) -> ComposeResult:
         children = [Label("Proyectos recientes", id="screen-title")]
-        for path in recent_projects():
-            children.append(Button(path, id=f"open-{path}", variant="default"))
+        for index, path in enumerate(self._paths):
+            # el id debe ser un identificador válido (sin / ni .): usamos un
+            # índice seguro y guardamos la ruta real en Button.name
+            children.append(Button(path, id=f"recent-{index}", name=path))
         children.append(Button("← Volver", id="back"))
         yield Vertical(*children)
 
@@ -127,8 +133,8 @@ class RecentScreen(Screen):
         bid = event.button.id
         if bid == "back":
             self.app.pop_screen()
-        elif bid.startswith("open-"):
-            open_project(self.app, self, bid[len("open-"):])
+        elif bid and bid.startswith("recent-"):
+            open_project(self.app, self, event.button.name)
 
 
 class NewProjectScreen(Screen):
