@@ -44,32 +44,55 @@ proyecto cuando se quiera editar. Las decisiones completas están en
     es, para qué la usamos) y cada decisión marcada Confirmado/Propuesto/
     Pendiente. **Logrado.**
 
-## Fase 1 — Documentación de portfolio (desglosada)
+## Fase 1 — Documentación de portfolio ✅ (pendiente de revisión)
 
-- [ ] T1.1 Reescribir `README.md`: propuesta de valor ("creá sitios estáticos
-      editando Markdown"), demo de uso en 3 comandos, badges de CI/licencia,
-      links a `docs/`, capturas a futuro
+- [x] T1.1 Reescribir `README.md`: propuesta de valor ("generador de sitios
+      desde Markdown"), demo de comandos, badges (CI, MIT, Python, 0 deps),
+      diagrama del pipeline, justificación de decisiones, roadmap v0.1
   - Criterio: un visitante entiende en 30 segundos qué hace la app cómo
-    instalarla
-- [ ] T1.2 `docs/arquitectura.md`: el flujo completo de clases y funciones
-      (markdown → bloques → TextNode → HTMLNode → plantillas → `site/`) con
-      diagrama, responsabilidades de cada módulo y de la app vs. el proyecto
-  - Criterio: alguien que no tocó el curso puede ubicar dónde cambiar algo
-- [ ] T1.3 `docs/uso.md`: referencia del CLI actual (`ssg build`, flags)
-  - Criterio: cubre todos los comandos que existen hoy
-- [ ] T1.4 `CHANGELOG.md` con formato Keep a Changelog, desde 0.0.1
-- [ ] T1.5 `LICENSE` MIT + `CONTRIBUTING.md` breve (cómo correr tests/lint)
+    instalarla. **Logrado** (autocontenido: `docs/` local no se linka desde
+    el repo)
+- [x] T1.2 `docs/arquitectura.md`: 4 capas, mapa de objetos con sus
+      responsabilidades, viaje de ejemplo paso a paso, recetario de
+      extensión y matriz tests→módulos
+  - Criterio: alguien que no tocó el curso puede ubicar dónde cambiar algo.
+    **Logrado** (doc local)
+- [x] T1.3 `docs/uso.md`: referencia del CLI actual (`ssg build`, flags,
+      sintaxis soportada, troubleshooting)
+  - **Logrado** (doc local)
+- [x] T1.4 `CHANGELOG.md` formato Keep a Changelog, desde 0.0.1
+  - Nota: el link "Releases v0.0.1" funcionará cuando se tagee el release
+- [x] T1.5 `LICENSE` MIT + `CONTRIBUTING.md` (setup, estilo, flujo de ramas)
 
-## Fases 2-7 (hoja de ruta — se desglosan al comenzar)
+## Fase 2 — Formato de proyecto + plantillas ✅ (pendiente de revisión)
 
-- [ ] **Fase 2 — Formato de proyecto + motor**: `site.yaml` versionado,
-      front matter, plantillas Jinja2 con header/main/footer, `ssg new` crea
-      proyectos scaffold, migrar el contenido actual a tema/proyecto de
-      ejemplo
-- [ ] **Fase 3 — Funciones de blog**: listado por fecha, páginas de tags,
-      borradores (`draft`), menú desde configuración
-- [ ] **Fase 4 — Temas**: contrato de tema (`themes/<nombre>/`), 2 temas
-      incluidos ("classic" heredado del curso + oscuro)
+- [x] T2.1 `project.py`: `Site` (dataclass), `load_site` con validación
+      (`format_version` = 1, `title` obligatorio, theme existente),
+      `find_project` (hacia arriba desde cwd), `create_project` (scaffold)
+- [x] T2.2 Scaffold embebido en el paquete: `site.yaml`, `content/` con
+      ejemplo, `themes/default/` (base + page + post + partials Jinja,
+      theme.yaml, style.css) y `.gitignore` del proyecto
+- [x] T2.3 `builder.py` nuevo: front matter (`title/date/tags/draft/layout`),
+      `render_page` + `build_project` (build limpio, assets theme+proyecto,
+      borradores omitidos por default); eliminada la API legacy
+      `generate_page(s)`; `template.html` ya no existe
+- [x] T2.4 CLI: `ssg new <ruta> --title` y `ssg build --root --basepath
+      --drafts`; `ProjectError` → exit 2 con mensaje accionable
+- [x] T2.5 Migración: contenido del curso → `examples/demo/` (theme
+      "classic" con el CSS original; dos posts con front matter de ejemplo)
+- [x] T2.6 Tests: suite reescrita a modelo-proyecto (129 tests: scaffold,
+      load/validate, build, basepath override, drafts, layouts, fallback h1)
+  - Criterio de aceptación: "un proyecto scaffolded buildea al sitio
+    completo" — **Logrado**: `ssg new` + `ssg build` en /tmp genera index +
+    post con layout post, fecha/tags, menú con basepath y css copiado;
+    `examples/demo` genera sus 5 páginas; wheel incluye el scaffold
+
+## Fases 3-7 (hoja de ruta — se desglosan al comenzar)
+
+- [ ] **Fase 3 — Funciones de blog**: listado por fecha en la home,
+      páginas de tags (listados `tags/<tag>/index.html`)
+- [ ] **Fase 4 — Temas**: pulir contrato de tema, 2 temas listos (default +
+      oscuro), selector en wizard
 - [ ] **Fase 5 — Preview y escritura**: `ssg serve --watch` con recarga
       automática, `ssg new post` abre `$EDITOR`, mensajes de error amigables
 - [ ] **Fase 6 — TUI**: app interactiva (textual) con menú principal,

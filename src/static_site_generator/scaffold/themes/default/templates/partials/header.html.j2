@@ -1,0 +1,8 @@
+<header class="site-header">
+  <a class="site-title" href="{{ page.basepath }}">{{ site.title }}</a>
+  <nav class="site-nav">
+    {%- for item in site.menu %}
+    <a href="{{ item.url }}">{{ item.label }}</a>
+    {%- endfor %}
+  </nav>
+</header>

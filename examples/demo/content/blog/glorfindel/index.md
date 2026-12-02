@@ -1,3 +1,9 @@
+---
+title: Why Glorfindel is More Impressive than Legolas
+date: 2026-11-15
+tags: [lotr, análisis]
+---
+
 # Why Glorfindel is More Impressive than Legolas
 
 [< Back Home](/)
