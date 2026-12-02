@@ -1,0 +1,5 @@
+# Tema oscuro clásico del sitio (paleta heredada del curso).
+name: default
+version: 1
+description: Tema oscuro cálido, tipografía serif
+stylesheet: style.css

@@ -109,10 +109,35 @@ proyecto cuando se quiera editar. Las decisiones completas están en
     **Logrado**: demo genera 10 páginas (5 contenido + 4 tags + hub) con
     listing en home, links Back Home y chips navegables
 
-## Fases 4-7 (hoja de ruta — se desglosan al comenzar)
+## Fase 4 — Sistema de temas ✅ (pendiente de revisión)
 
-- [ ] **Fase 4 — Temas**: pulir contrato de tema, 2 temas listos (default +
-      oscuro), selector en wizard
+- [x] T4.1 Themes embebidos de la app (`src/static_site_generator/themes/`):
+      `default` (oscuro, look del curso) + `light` (papel/teal); el scaffold
+      ya no contiene themes — `create_project(dest, title, theme)` copia el
+      elegido dentro del proyecto (token `__THEME__` en site.yaml)
+- [x] T4.2 Contrato de theme validado en build (`validate_theme`):
+      theme.yaml (name+stylesheet) + plantillas obligatorias
+      (base/page/partials header+footer); opcionales con degradación suave;
+      errores accionables listando qué falta
+- [x] T4.3 CLI: `ssg themes` (embebidos + instalados, con descripción),
+      `ssg new --theme`, `ssg theme add|use|list|install|uninstall`;
+      theme use reescribe solo `theme:` en site.yaml preservando comentarios
+- [x] T4.4 Librería de themes de usuario (`~/.config/static-site-generator/themes`,
+      override con `SSG_THEMES_HOME`): `theme install <path>` valida contrato
+      y copia ahí; `theme add` busca embebidos O librería; `uninstall` solo
+      toca la librería (los de la app no se borran)
+- [x] T4.5 `docs/temas.md`: contrato, variables Jinja, receta "crear tu
+      tema", comparación con otros SSGs (doc local)
+- [x] T4.6 Tests: 16 nuevos (contratos, nuevos con theme X, add/use/install/
+      uninstall/list, librería aislada por env var, theme embebido no
+      desinstalable) → **161 OK**, ruff limpio, demo y wheel verificados
+  - Criterio: "2 temas listos + selector" — **Logrado** (theme: en
+    site.yaml + comando; activo siempre registrado en la config)
+- [x] T4.7 Ajustes al pedido original del usuario: `ssg new` sin path seedea
+      `content/` del proyecto actual; `theme add` sin nombre lista opciones
+
+## Fases 5-7 (hoja de ruta — se desglosan al comenzar)
+
 - [ ] **Fase 5 — Preview y escritura**: `ssg serve --watch` con recarga
       automática, `ssg new post` abre `$EDITOR`, mensajes de error amigables
 - [ ] **Fase 6 — TUI**: app interactiva (textual) con menú principal,

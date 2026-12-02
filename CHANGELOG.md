@@ -6,6 +6,24 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido (Fase 4 — sistema de temas)
+- Themes embebidos en la app (`src/static_site_generator/themes/`):
+  `default` (oscuro cálido, heredero del look del curso) y `light` (papel
+  claro, acento teal)
+- `ssg new --theme <x>`: elige qué theme se instala en el proyecto
+  (embebido o de la librería); sin path, `ssg new` siembra `content/` de
+  ejemplo en el proyecto actual
+- `ssg themes`: lista embebidos + instalados (con descripción y fuente)
+- `ssg theme add <x>`: copia un theme al proyecto; `ssg theme use <x>`: lo
+  activa (edita `theme:` en site.yaml preservando comentarios);
+  `ssg theme list`: themes del proyecto marcando el activo
+- **Librería de themes de usuario** (`~/.config/static-site-generator/themes`,
+  override `SSG_THEMES_HOME`): `ssg theme install <path>` valida el contrato
+  y copia ahí; `ssg theme uninstall <x>` la administra (embebidos protegidos)
+- Contrato de theme formalizado y VALIDADO: `theme.yaml` (name, stylesheet) +
+  plantillas obligatorias (base, page, partials header/footer); opcionales
+  con degradación suave. Documentado en `docs/temas.md`
+
 ### Añadido (Fase 3 — funciones de blog)
 - Home (`index.md`) lista automáticamente los posts en "Últimas entradas",
   ordenados por fecha (desc; sin fecha al final), con resumen del primer
@@ -48,7 +66,6 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   El repo raíz ya no es un proyecto: el ejemplo vive en `examples/demo/`
 
 ### Planificado
-- Sistema de temas formal + 2 temas pulidos (F4)
 - `ssg serve --watch` con recarga automática y `$EDITOR` (F5)
 - Interfaz TUI con wizard de creación de proyectos (F6)
 

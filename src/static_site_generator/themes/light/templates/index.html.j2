@@ -1,0 +1,18 @@
+{% extends "base.html.j2" %}
+{% block main %}
+{{ page.content | safe }}
+{% if posts %}
+<section class="post-list">
+  <h2>Últimas entradas</h2>
+  <ul>
+  {%- for p in posts %}
+    <li>
+      <a class="post-list-title" href="{{ p.url }}">{{ p.title }}</a>
+      {%- if p.date %} <time datetime="{{ p.date }}">{{ p.date }}</time>{% endif %}
+      {%- if p.summary %}<p class="post-summary">{{ p.summary }}</p>{% endif %}
+    </li>
+  {%- endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

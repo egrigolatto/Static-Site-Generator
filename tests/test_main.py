@@ -4,12 +4,37 @@ import tempfile
 import unittest
 
 from static_site_generator.builder import build_project, extract_title
+from static_site_generator.cli import main as cli_main
 from static_site_generator.project import (
     ProjectError,
+    add_theme,
+    all_themes,
+    builtin_themes,
     create_project,
     find_project,
+    install_theme,
+    list_project_themes,
     load_site,
+    seed_content,
+    uninstall_theme,
+    use_theme,
+    validate_theme,
 )
+
+
+class ThemeLibIsolation(unittest.TestCase):
+    """Base: redirige la librería de themes a un tmp para no tocar ~/.config."""
+
+    def setUp(self):
+        self._isolation = tempfile.TemporaryDirectory()
+        self.addCleanup(self._isolation.cleanup)
+        self._old_env = os.environ.get("SSG_THEMES_HOME")
+        os.environ["SSG_THEMES_HOME"] = self._isolation.name
+        self.addCleanup(
+            lambda: os.environ.__setitem__("SSG_THEMES_HOME", self._old_env)
+            if self._old_env is not None
+            else os.environ.pop("SSG_THEMES_HOME", None)
+        )
 
 
 def _read(path):
@@ -380,6 +405,175 @@ class TestBlogFeatures(unittest.TestCase):
             self.assertEqual(stats["generated"], 2)  # index + p, sin tags
             home = _read(os.path.join(root, "site", "index.html"))
             self.assertNotIn("Últimas entradas", home)
+
+
+class TestThemesSystem(unittest.TestCase):
+    def test_builtin_themes_listed(self):
+        names = [t["name"] for t in builtin_themes()]
+        self.assertIn("default", names)
+        self.assertIn("light", names)
+
+    def test_every_builtin_theme_builds(self):
+        for name in [t["name"] for t in builtin_themes()]:
+            with self.subTest(theme=name), tempfile.TemporaryDirectory() as tmp:
+                root = create_project(os.path.join(tmp, "p"), title="T", theme=name)
+                theme_data = validate_theme(load_site(root))
+                self.assertEqual(theme_data["stylesheet"], "style.css")
+                stats = build_project(root)
+                self.assertGreaterEqual(stats["generated"], 2)
+                self.assertTrue(os.path.isfile(os.path.join(root, "site", "style.css")))
+
+    def test_new_with_theme_light_wires_site_yaml_and_css(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "luz"), title="Luz", theme="light")
+            self.assertIn("theme: light", _read(os.path.join(root, "site.yaml")))
+            self.assertNotIn("__THEME__", _read(os.path.join(root, "site.yaml")))
+            build_project(root)
+            css = _read(os.path.join(root, "site", "style.css"))
+            self.assertIn("#faf6ee", css)  # color del tema light
+            self.assertNotIn("__THEME__", _read(os.path.join(root, "site", "index.html")))
+
+    def test_unknown_theme_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ProjectError) as ctx:
+                create_project(os.path.join(tmp, "x"), theme="navidad")
+            self.assertIn("navidad", str(ctx.exception))
+
+    def test_contract_missing_base_template(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            os.remove(os.path.join(root, "themes", "default", "templates", "base.html.j2"))
+            with self.assertRaises(ProjectError) as ctx:
+                build_project(root)
+            self.assertIn("base.html.j2", str(ctx.exception))
+
+    def test_contract_missing_theme_yaml(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            os.remove(os.path.join(root, "themes", "default", "theme.yaml"))
+            with self.assertRaises(ProjectError) as ctx:
+                build_project(root)
+            self.assertIn("theme.yaml", str(ctx.exception))
+
+    def test_add_and_use_theme_via_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"), theme="default")
+            cli_main(["theme", "add", "light", "--root", root])
+            self.assertTrue(
+                os.path.isfile(os.path.join(root, "themes", "light", "theme.yaml"))
+            )
+            with self.assertRaises(ProjectError):
+                add_theme("light", root)  # duplicado
+            cli_main(["theme", "use", "light", "--root", root])
+            self.assertEqual(load_site(root).theme, "light")
+            build_project(root)
+            self.assertIn("#faf6ee", _read(os.path.join(root, "site", "style.css")))
+            with self.assertRaises(ProjectError):
+                use_theme("fantasma", root)
+
+    def test_theme_use_keeps_comments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            add_theme("light", root)  # use exige que el theme esté en el proyecto
+            use_theme("light", root)
+            data = _read(os.path.join(root, "site.yaml"))
+            self.assertIn("theme: light", data)
+            self.assertIn("format_version: 1", data)
+            self.assertIn("# Carpeta dentro de themes/", data)  # comentarios intactos
+
+
+class TestThemeLibrary(ThemeLibIsolation):
+    def _make_custom_theme(self, tmp, name="veranime", broken=False):
+        """Crea un theme válido (o roto) en una carpeta para instalarlo."""
+        base = os.path.join(tmp, name)
+        os.makedirs(os.path.join(base, "templates", "partials"))
+        os.makedirs(os.path.join(base, "static"))
+        with open(os.path.join(base, "theme.yaml"), "w", encoding="utf-8") as f:
+            f.write(f"name: {name}\nversion: 1\ndescription: test\nstylesheet: style.css\n")
+        required = (
+            "base.html.j2",
+            "page.html.j2",
+            "partials/header.html.j2",
+            "partials/footer.html.j2",
+        )
+        for tpl in required:
+            path = os.path.join(base, "templates", tpl)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("<html><body>{% include 'partials/header.html.j2' %}"
+                        "{{ page.content | safe }}"
+                        "{% include 'partials/footer.html.j2' %}</body></html>"
+                        if tpl == "base.html.j2" else "x")
+        with open(os.path.join(base, "static", "style.css"), "w", encoding="utf-8") as f:
+            f.write("body{background:#3cb371}")
+        if broken:
+            os.remove(os.path.join(base, "templates", "base.html.j2"))
+        return base
+
+    def test_install_add_build_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self._make_custom_theme(tmp)
+            dest = install_theme(src)
+            self.assertTrue(os.path.isfile(os.path.join(dest, "theme.yaml")))
+            self.assertIn("veranime", [t["name"] for t in all_themes()])
+            root = create_project(os.path.join(tmp, "proyecto"))
+            add_theme("veranime", root)
+            use_theme("veranime", root)
+            build_project(root)
+            self.assertIn("#3cb371", _read(os.path.join(root, "site", "style.css")))
+
+    def test_install_invalid_theme_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self._make_custom_theme(tmp, name="roto", broken=True)
+            with self.assertRaises(ProjectError) as ctx:
+                install_theme(src)
+            self.assertIn("base.html.j2", str(ctx.exception))
+
+    def test_install_duplicate_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self._make_custom_theme(tmp)
+            install_theme(src)
+            with self.assertRaises(ProjectError):
+                install_theme(src)
+
+    def test_uninstall_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self._make_custom_theme(tmp)
+            install_theme(src)
+            uninstall_theme("veranime")
+            self.assertNotIn("veranime", [t["name"] for t in all_themes()])
+            with self.assertRaises(ProjectError):  # ya no está
+                uninstall_theme("veranime")
+            with self.assertRaises(ProjectError) as ctx:  # no se puede desinstalar embebido
+                uninstall_theme("default")
+            self.assertIn("theme de la app", str(ctx.exception))
+
+    def test_list_project_themes_marks_active(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            add_theme("light", root)
+            listing = list_project_themes(root)
+            names = {t["name"]: t["active"] for t in listing}
+            self.assertEqual(names, {"default": True, "light": False})
+
+    def test_new_without_path_seeds_current_project(self):
+        original_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"), title="Semilla")
+            shutil.rmtree(os.path.join(root, "content"))
+            os.chdir(root)
+            self.addCleanup(os.chdir, original_cwd)
+            cli_main(["new"])  # sin args: usa el proyecto actual (cwd)
+            self.assertTrue(os.path.isfile(os.path.join(root, "content", "index.md")))
+            self.assertIn("Semilla", _read(os.path.join(root, "content", "index.md")))
+            with self.assertRaises(ProjectError):  # ya existe y tiene archivos
+                seed_content(root)
+
+    def test_theme_add_no_name_lists_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            with self.assertRaises(SystemExit):
+                cli_main(["theme", "add", "--root", root])
 
 
 if __name__ == "__main__":

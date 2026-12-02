@@ -31,9 +31,9 @@ ssg = "static_site_generator.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# El scaffold (plantilla de proyectos nuevos) vive dentro del paquete y debe
-# instalarse con él: son solo archivos de datos, no código.
-"static_site_generator" = ["scaffold/**/*"]
+# El scaffold (plantilla de proyectos nuevos) y los themes embebidos viajan
+# con el paquete: son solo archivos de datos, no código.
+"static_site_generator" = ["scaffold/**/*", "themes/**/*"]
 
 [tool.ruff]
 line-length = 100

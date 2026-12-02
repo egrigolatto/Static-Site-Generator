@@ -1,0 +1,5 @@
+# Tema claro del sitio (paleta "papel y tinta").
+name: light
+version: 1
+description: Tema claro, tipografía serif, ideal para lectura larga
+stylesheet: style.css

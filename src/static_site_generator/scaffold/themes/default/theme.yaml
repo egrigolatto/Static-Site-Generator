@@ -1,5 +1,0 @@
-name: default
-version: 1
-# Nombre del archivo CSS de este tema, copiado a la raíz de site/ y
-# referenciado por las plantillas.
-stylesheet: style.css

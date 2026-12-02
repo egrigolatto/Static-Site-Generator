@@ -12,7 +12,7 @@ language: es
 basepath: "/"
 
 # Carpeta dentro de themes/ con los templates y estilos del sitio.
-theme: default
+theme: __THEME__
 
 # Enlaces del header. `path` relativo a la raíz del sitio (sin basepath).
 menu:

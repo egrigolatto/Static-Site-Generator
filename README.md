@@ -29,9 +29,12 @@ para crear sitios sin recordar comandos. Ver [Roadmap](#roadmap).
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 export PATH="$PWD/.venv/bin:$PATH"        # o activá el venv
 
-# crear un sitio nuevo
-ssg new mi-blog --title "Blog de Prueba"
+# crear un sitio nuevo (opcional: --theme light; `ssg themes` lista los que hay)
+ssg new mi-blog --title "Blog de Prueba" --theme default
 ssg build --root mi-blog --basepath /mi-blog/   # p. ej. para Pages
+
+# cambiar de tema en cualquier momento
+ssg theme add light --root mi-blog && ssg theme use light --root mi-blog
 
 # previsualizar
 cd mi-blog/site && python3 -m http.server 8888
@@ -48,14 +51,20 @@ mi-blog/
 ├── content/
 │   ├── index.md       ← cualquier .md se convierte en .html espejo
 │   └── blog/
-│       └── hola-mundo.md   ← front matter: title, date, tags, draft, layout
+│       └── hola-mundo.md   ← front matter: title, date, tags, summary, draft, layout
 ├── themes/
 │   └── default/
-│       ├── theme.yaml
-│       ├── templates/      ← Jinja2: base, page, post, partials (header/footer)
+│       ├── theme.yaml      # name + stylesheet (contrato validado)
+│       ├── templates/      ← Jinja2: base, page, post, index, tag(s), partials
 │       └── static/         ← css e imágenes del tema
 └── site/              ← SALIDA del build (gitignored, regenerable)
 ```
+
+La app trae themes embebidos (`default` oscuro cálido, `light` papel claro);
+al crear un proyecto se copia el elegido **dentro** del proyecto: el sitio
+queda portable y podés editar su CSS/plantillas sin tocar la app. Contrato
+para crear el tuyo: `docs/temas.md` (local) — o `ssg theme add default` y
+partís de una base.
 
 ## Cómo funciona
 
@@ -118,8 +127,9 @@ src/static_site_generator/
 ├── block_parser.py    # bloques, tipos → markdown_to_html_node
 ├── project.py         # site.yaml v1: cargar, validar, crear (scaffold)
 ├── builder.py         # render de páginas + build_project → site/
-├── cli.py             # comando `ssg` (new, build)
-└── scaffold/          # proyecto plantilla que copia `ssg new`
+├── cli.py             # comando `ssg` (new, build, themes, theme add/use/…)
+├── scaffold/          # proyecto plantilla que copia `ssg new`
+└── themes/            # themes embebidos: default (oscuro), light (papel)
 tests/                 # 129 tests (unittest)
 examples/demo/         # proyecto de ejemplo (el sitio del tutorial)
 ```
