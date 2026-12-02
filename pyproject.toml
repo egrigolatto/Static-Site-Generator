@@ -17,6 +17,7 @@ dependencies = [
     "PyYAML>=6",               # site.yaml (F2)
     "python-frontmatter>=1.1", # metadatos --- en los .md (F2)
     "watchdog>=3",             # ssg serve --watch: detectar cambios en archivos (F5)
+    "textual>=1.0",            # interfaz TUI: menú, wizard, dashboard (F6)
 ]
 
 [project.optional-dependencies]

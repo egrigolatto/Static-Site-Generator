@@ -6,6 +6,20 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido (Fase 6 — interfaz TUI)
+- `ssg` sin argumentos abre la app interactiva (textual): menú principal,
+  recientes (MRU persistente), abrir por ruta, wizard de proyecto nuevo
+  (carpeta → título → theme) y dashboard del proyecto (build, preview
+  on/off con watchdog, nuevo post por modal, selector de theme)
+- Lista de **proyectos recientes** en `~/.config/static-site-generator/recent.json`
+  (override `SSG_RECENT_FILE`), filtrada a proyectos que aún existen
+- `PreviewServer` (start/stop gobernable) extraído de `serve()` para la TUI
+  sin bloquear; puerto dinámico como fallback si el 8888 está ocupado
+- Debounce del watcher reescrito como **timer de arrastre**: una ráfaga de
+  eventos → un rebuild tras la calma (el diseño anterior descartaba
+  cambios que llegaban dentro de la ventana — bug atrapado por test)
+- Nueva dependencia de runtime: `textual` (documentada en `docs/herramientas.md`)
+
 ### Añadido (Fase 5 — preview y escritura)
 - `ssg serve`: buildea, sirve `site/` en localhost, y con `watchdog`
   reconstruye al editar `content/`, `themes/`, `static/` o `site.yaml`

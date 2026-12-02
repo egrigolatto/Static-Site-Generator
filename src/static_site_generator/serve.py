@@ -11,6 +11,7 @@ server propias: `http.server` + `watchdog`.
 import functools
 import http.server
 import os
+import threading
 import time
 
 from watchdog.events import FileSystemEventHandler
@@ -78,7 +79,13 @@ class DevRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 
 class LiveState:
-    """Estado compartido server/watcher: el stamp actual + rebuild con debounce."""
+    """Estado compartido server/watcher: el stamp actual + rebuild.
+
+    La deduplicación de ráfagas (un save dispara created/modified/closed)
+    vive en on_change(): un Timer de arrastre reagrupa todo lo que llega
+    dentro de min_interval en UN solo rebuild posterior al último evento.
+    Así no se pierde ningún cambio, sin importar cuándo llegue.
+    """
 
     def __init__(self, project_root, include_drafts=False, min_interval=0.25):
         self.project_root = project_root
@@ -86,13 +93,24 @@ class LiveState:
         self.min_interval = min_interval
         self.stamp = "0"
         self.count = 0
-        self._last = 0.0
+        self._timer = None
+        self._timer_lock = threading.Lock()
+
+    def on_change(self):
+        """Llamado desde el observer: (re)agenda un rebuild tras la ráfaga."""
+        with self._timer_lock:
+            if self._timer is not None:
+                self._timer.cancel()
+            self._timer = threading.Timer(self.min_interval, self._fire)
+            self._timer.daemon = True
+            self._timer.start()
+
+    def _fire(self):
+        with self._timer_lock:
+            self._timer = None
+        self.rebuild()
 
     def rebuild(self, force=False):
-        now = time.monotonic()
-        if not force and now - self._last < self.min_interval:
-            return False
-        self._last = now
         try:
             stats = build_project(self.project_root, include_drafts=self.include_drafts)
         except Exception as e:  # un error de markdown no debe matar el server
@@ -112,54 +130,90 @@ class _ChangeHandler(FileSystemEventHandler):
 
     def on_any_event(self, event):
         if not event.is_directory:
-            self.live.rebuild()
+            self.live.on_change()
+
+
+class PreviewServer:
+    """Servidor de preview gobernable: start()/stop() sin bloquear el hilo
+    (usado por la TUI; `ssg serve` lo envuelve en su bucle interactivo)."""
+
+    def __init__(self, root: str, port: int = 8888, include_drafts: bool = False):
+        self.site = load_site(root)
+        self.live = LiveState(self.site.root, include_drafts=include_drafts)
+        self.requested_port = port
+        self.httpd = None
+        self.observer = None
+        self.thread = None
+
+    @property
+    def port(self) -> int:
+        if self.httpd is None:
+            return self.requested_port
+        return self.httpd.server_address[1]
+
+    def start(self) -> str:
+        """Reconstruye, levanta HTTP + watcher en threads daemon. Devuelve la URL."""
+        self.live.rebuild(force=True)
+        handler = functools.partial(DevRequestHandler, directory=self.site.output_dir)
+        try:
+            self.httpd = http.server.ThreadingHTTPServer(
+                ("127.0.0.1", self.requested_port), handler
+            )
+        except OSError as e:
+            raise ProjectError(
+                f"No pude abrir el puerto {self.requested_port} ({e.strerror}). "
+                f"Probá con {self.requested_port + 1}."
+            ) from e
+        self.httpd.live = self.live
+        self.thread = threading.Thread(
+            target=self.httpd.serve_forever, kwargs={"poll_interval": 0.4}, daemon=True
+        )
+        self.thread.start()
+        self.observer = Observer()
+        change_handler = _ChangeHandler(self.live)
+        for target in self._watch_targets():
+            self.observer.schedule(change_handler, target, recursive=True)
+        self.observer.daemon = True
+        self.observer.start()
+        return f"http://localhost:{self.port}"
+
+    def _watch_targets(self):
+        return [
+            path
+            for path in (
+                self.site.content_dir,
+                os.path.join(self.site.root, "themes"),
+                self.site.static_dir,
+                os.path.join(self.site.root, "site.yaml"),
+            )
+            if os.path.exists(path)
+        ]
+
+    def stop(self):
+        if self.observer is not None:
+            self.observer.stop()
+            self.observer.join(timeout=2)
+        if self.httpd is not None:
+            self.httpd.shutdown()
+            self.httpd.server_close()
+        self.observer = None
+        self.httpd = None
 
 
 def serve(root: str, port: int = 8888, include_drafts: bool = False) -> None:
     """Bucle principal de `ssg serve` (bloquea hasta Ctrl-C)."""
-    site = load_site(root)
-    live = LiveState(site.root, include_drafts=include_drafts)
-    live.rebuild(force=True)
-
-    handler = functools.partial(DevRequestHandler, directory=site.output_dir)
-    try:
-        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-    except OSError as e:
-        raise ProjectError(
-            f"No pude abrir el puerto {port} ({e.strerror}). Probá con --port {port + 1}."
-        ) from e
-    httpd.live = live  # type: ignore[attr-defined]
-
-    watch_targets = [
-        path
-        for path in (
-            site.content_dir,
-            os.path.join(site.root, "themes"),
-            site.static_dir,
-            os.path.join(site.root, "site.yaml"),
-        )
-        if os.path.exists(path)
-    ]
-    observer = Observer()
-    change_handler = _ChangeHandler(live)
-    for target in watch_targets:
-        observer.schedule(change_handler, target, recursive=True)
-    observer.daemon = True
-    observer.start()
-
-    print(f"Preview en http://localhost:{port} (Ctrl-C para salir)")
+    server = PreviewServer(root, port=port, include_drafts=include_drafts)
+    url = server.start()
+    site = server.site
+    print(f"Preview en {url} (Ctrl-C para salir)")
     print(
         "  observando: "
-        + ", ".join(os.path.relpath(t, site.root) for t in watch_targets)
+        + ", ".join(os.path.relpath(t, site.root) for t in server._watch_targets())
     )
     try:
-        # serve_forever atiende requests en este thread; el observer de
-        # watchdog ya corre como daemon por su cuenta
-        httpd.serve_forever(poll_interval=0.4)
+        while True:
+            time.sleep(0.5)
     except KeyboardInterrupt:
         print("\nServidor detenido.")
     finally:
-        observer.stop()
-        observer.join(timeout=2)
-        httpd.shutdown()
-        httpd.server_close()
+        server.stop()

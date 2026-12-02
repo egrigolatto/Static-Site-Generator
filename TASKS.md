@@ -160,9 +160,24 @@ proyecto cuando se quiera editar. Las decisiones completas están en
   - Criterio: "editás un .md y ves el browser recargarse" — **Logrado**
     (automatizado hasta el stamp; el reload visual es del navegador)
 
-## Fases 6-7 (hoja de ruta — se desglosan al comenzar)
+## Fase 6 — Interfaz TUI ✅ (pendiente de revisión)
 
-- [ ] **Fase 6 — TUI**: app interactiva (textual) con menú principal,
-      recientes, wizard de creación paso a paso y dashboard del proyecto
+- [x] T6.1 `tui.py`: App textual con 4 pantallas (Menú, Recientes, Wizard
+      nuevo proyecto, Dashboard) + modales (prompt genérico, error)
+- [x] T6.2 Dashboard: info del proyecto (título/theme/basepath/ruta), Build,
+      Preview on/off (`PreviewServer`), Nuevo post (modal), Select de theme;
+      el preview se apaga al salir de la pantalla
+- [x] T6.3 Recientes: `remember_project`/`recent_projects` (MRU 10,
+      `SSG_RECENT_FILE`), alimentados desde CLI (new/build) y la TUI
+- [x] T6.4 `ssg` sin args abre la TUI; guard no-tty (ayuda + exit 0)
+- [x] T6.5 Refactor: `PreviewServer` extraído de `serve()`; debounce del
+      watcher como timer de arrastre (fix de evento perdido, con test de
+      coalescencia determinístico y e2e start/watch/stop)
+- [x] T6.6 Tests: 7 nuevos → **170 OK**, ruff limpio, demo OK
+  - Criterio: "creás y reabrís un sitio sin tipear comandos" — **Logrado**
+    en headless; la validación visual en terminal real (`ssg` a secas) es tuya
+
+## Fase 7 (hoja de ruta — se desglosa al comenzar)
+
 - [ ] **Fase 7 — Dogfooding y release**: blog personal real con la app,
       instalación desde GitHub documentada, tag v0.1

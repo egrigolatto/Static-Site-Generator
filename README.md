@@ -18,11 +18,17 @@ El **parser de Markdown es propio** (no usa markdown-it, mistune ni Pandoc):
 es el corazón del proyecto y la razón por la que entender/extender el sistema
 está documentado a nivel de token.
 
-**Estado**: motor + formato de proyecto + plantillas funcionando (`v0.0.1`).
-En camino: `serve --watch` con recarga automática e interfaz TUI con wizard
-para crear sitios sin recordar comandos. Ver [Roadmap](#roadmap).
+**Estado**: `v0.0.1` — motor de conversión, CLI completo y **app TUI** (menú, recientes, wizard de proyecto nuevo, dashboard con build/preview/posts/temas). Ver [Roadmap](#roadmap).
 
 ## Demo
+
+La vía interactiva (abrís la app sin argumentos y te guía):
+
+```bash
+ssg          # menú → Nuevo proyecto → wizard → dashboard (build, preview, posts, temas)
+```
+
+Vía CLI (la misma librería, scripteable):
 
 ```bash
 # instalar la app (una vez)

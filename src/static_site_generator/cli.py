@@ -8,12 +8,14 @@ Comandos:
   ssg themes                      lista los themes de la app (embebidos + librería)
   ssg theme add|use|list          gestiona themes del proyecto
   ssg theme install|uninstall     administra la librería de themes de usuario
-En F6 se sumará la interfaz TUI sobre estos comandos.
+Sin subcomando: se abre la interfaz TUI (F6) con menú, recientes, wizard de
+proyectos nuevos y dashboard (build, preview, posts, themes).
 """
 
 import argparse
 import os
 import subprocess
+import sys
 
 from static_site_generator.builder import build_project, create_post
 from static_site_generator.project import (
@@ -24,6 +26,7 @@ from static_site_generator.project import (
     find_project,
     install_theme,
     list_project_themes,
+    remember_project,
     seed_content,
     uninstall_theme,
     use_theme,
@@ -110,7 +113,17 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        if args.command == "new":
+        if args.command is None:
+            # sin subcomando: app TUI (F6). Sin terminal interactiva no tiene
+            # sentido renderizar (CI, pipes): ayuda y salida limpia
+            if not (sys.stdin.isatty() and sys.stdout.isatty()):
+                parser.print_help()
+                print("\n(la TUI requiere una terminal interactiva)")
+                raise SystemExit(0)
+            from static_site_generator.tui import SiteApp
+
+            SiteApp().run()
+        elif args.command == "new":
             if args.path == "post":
                 if not args.post_title:
                     raise ProjectError("Falta el título: ssg new post \"Mi título\"")
@@ -128,11 +141,13 @@ def main(argv=None):
                 print(f"Content de ejemplo creado en {seeded}")
             else:
                 created = create_project(args.path, args.title, args.theme)
+                remember_project(created)
                 print(f"Proyecto creado en {created} (theme: {args.theme})")
                 print("  editá content/index.md y corré: ssg build")
         elif args.command == "build":
             root = args.root or find_project(".")
             build_project(root, basepath=args.basepath, include_drafts=args.drafts)
+            remember_project(root)
         elif args.command == "serve":
             root = args.root or find_project(".")
             serve(root, port=args.port, include_drafts=args.drafts)

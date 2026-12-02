@@ -101,13 +101,19 @@ class TestServe(unittest.TestCase):
             self.assertNotEqual(live.stamp, first)
             self.assertEqual(live.count, 2)
 
-    def test_live_state_debounce(self):
+    def test_on_change_coalesces_burst(self):
+        import time as _time
+
         with tempfile.TemporaryDirectory() as tmp:
             root = self._built_project(tmp)
-            live = LiveState(root, min_interval=10)  # ventana gigante
-            live.rebuild(force=True)
-            self.assertFalse(live.rebuild())  # dentro de la ventana: ignora
-            self.assertEqual(live.count, 1)
+            live = LiveState(root, min_interval=0.2)
+            first = live.stamp
+            # ráfaga típica de un save: created/modified/closed casi juntos
+            for _ in range(6):
+                live.on_change()
+            _time.sleep(0.5)  # deja correr el timer de arrastre
+            self.assertEqual(live.count, 1)  # UN rebuild para 6 eventos
+            self.assertNotEqual(live.stamp, first)
 
     def test_build_stamp_endpoint_and_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -142,6 +148,40 @@ class TestServe(unittest.TestCase):
                 f.write("sin titulo ni front matter")
             self.assertFalse(live.rebuild(force=True))
             self.assertEqual(live.count, 1)  # el rebuild fallido no cuenta
+
+
+class TestPreviewServer(unittest.TestCase):
+    def test_start_watch_stop(self):
+        import time
+        import urllib.request
+
+        from static_site_generator.serve import PreviewServer
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = create_project(os.path.join(tmp, "p"))
+            srv = PreviewServer(root, port=0)
+            srv.start()
+            self.addCleanup(srv.stop)
+            port = srv.port
+
+            def stamp():
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/build-stamp", timeout=5
+                ) as r:
+                    return r.read().decode()
+
+            first = stamp()
+            with open(
+                os.path.join(root, "content", "extra.md"), "w", encoding="utf-8"
+            ) as f:
+                f.write("# Extra\n\nhola")
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                time.sleep(0.3)
+                if stamp() != first:
+                    break
+            self.assertNotEqual(stamp(), first, "watchdog no reconstruyó tras editar")
+            self.assertGreaterEqual(srv.live.count, 2)
 
 
 if __name__ == "__main__":

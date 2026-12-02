@@ -6,6 +6,7 @@ Un proyecto es una carpeta reconocible por su `site.yaml` (v1). Este módulo:
   - crea proyectos nuevos desde el scaffold de la app (`create_project`).
 """
 
+import json
 import os
 import re
 import shutil
@@ -228,6 +229,45 @@ def find_project(start: str = ".") -> str:
         f"No hay proyecto de sitio en '{current}' ni en sus padres. "
         "Usá --root <carpeta> o creá uno con: ssg new <carpeta>"
     )
+
+
+def config_dir() -> Path:
+    """Carpeta de configuración de la app (librería de themes + estado)."""
+    return theme_lib_dir().parent
+
+
+def _recent_file() -> Path:
+    env = os.environ.get("SSG_RECENT_FILE")
+    if env:
+        return Path(env).expanduser()
+    return config_dir() / "recent.json"
+
+
+def remember_project(root: str) -> None:
+    """Registra un proyecto como reciente (MRU, máx 10, sin duplicados)."""
+    path = str(Path(root).resolve())
+    items = [p for p in recent_projects() if p != path]
+    items.insert(0, path)
+    file = _recent_file()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(items[:10], ensure_ascii=False), encoding="utf-8")
+
+
+def recent_projects() -> list[str]:
+    """Proyectos recientes que SIGUEN existiendo como proyectos válidos."""
+    file = _recent_file()
+    if not file.is_file():
+        return []
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [
+        p for p in data
+        if isinstance(p, str) and (Path(p) / PROJECT_MARKER).is_file()
+    ][:10]
 
 
 def scaffold_dir() -> Path:
