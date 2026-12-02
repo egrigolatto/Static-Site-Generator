@@ -2,19 +2,20 @@
 
 Comandos:
   ssg new [carpeta] [--theme X]   crea un proyecto (sin path: siembra content/)
+  ssg new post <título> [--tags]  crea un post desde la plantilla (--edit abre $EDITOR)
   ssg build                       construye site/ a partir del proyecto
+  ssg serve [--port] [--drafts]   preview con watch y recarga automática
   ssg themes                      lista los themes de la app (embebidos + librería)
-  ssg theme add [x]               copia un theme de la app al proyecto
-  ssg theme use <x>               activa un theme del proyecto (edita site.yaml)
-  ssg theme list                  themes dentro del proyecto
-  ssg theme install <path>        instala un theme local a la librería
-  ssg theme uninstall <x>         saca un theme de la librería
-En F5/F6 se sumarán `serve` (watch) y la interfaz TUI.
+  ssg theme add|use|list          gestiona themes del proyecto
+  ssg theme install|uninstall     administra la librería de themes de usuario
+En F6 se sumará la interfaz TUI sobre estos comandos.
 """
 
 import argparse
+import os
+import subprocess
 
-from static_site_generator.builder import build_project
+from static_site_generator.builder import build_project, create_post
 from static_site_generator.project import (
     ProjectError,
     add_theme,
@@ -27,6 +28,7 @@ from static_site_generator.project import (
     uninstall_theme,
     use_theme,
 )
+from static_site_generator.serve import serve
 
 
 def main(argv=None):
@@ -38,9 +40,12 @@ def main(argv=None):
 
     new = subparsers.add_parser(
         "new",
-        help="crea un proyecto nuevo; sin path, siembra content/ en el proyecto actual",
+        help="proyecto, `ssg new post <título>`, o sin path siembra content/",
     )
-    new.add_argument("path", nargs="?", default=None, help="carpeta destino (se crea)")
+    new.add_argument("path", nargs="?", default=None, help="carpeta destino o 'post'")
+    new.add_argument(
+        "post_title", nargs="?", default=None, help="título del post (modo post)"
+    )
     new.add_argument(
         "--title",
         default=None,
@@ -50,6 +55,14 @@ def main(argv=None):
         "--theme",
         default="default",
         help="theme a instalar en el proyecto (ver: ssg themes)",
+    )
+    new.add_argument("--root", default=None, help="proyecto destino (modo post)")
+    new.add_argument("--tags", default=None, help="etiquetas separadas por coma")
+    new.add_argument("--draft", action="store_true", help="crear como borrador")
+    new.add_argument(
+        "--edit",
+        action="store_true",
+        help="abrir el post en $EDITOR (si la variable está definida)",
     )
 
     build = subparsers.add_parser("build", help="genera site/ desde el proyecto")
@@ -86,11 +99,31 @@ def main(argv=None):
     theme_uninstall = theme_sub.add_parser("uninstall", help="saca un theme de la librería")
     theme_uninstall.add_argument("name")
 
+    srv = subparsers.add_parser(
+        "serve",
+        help="preview local con recarga automática al editar (Ctrl-C para salir)",
+    )
+    srv.add_argument("--root", default=None)
+    srv.add_argument("--port", type=int, default=8888)
+    srv.add_argument("--drafts", action="store_true", help="previsualizar borradores")
+
     args = parser.parse_args(argv)
 
     try:
         if args.command == "new":
-            if args.path is None:
+            if args.path == "post":
+                if not args.post_title:
+                    raise ProjectError("Falta el título: ssg new post \"Mi título\"")
+                root = args.root or find_project(".")
+                tags = [t.strip() for t in args.tags.split(",")] if args.tags else None
+                post = create_post(root, args.post_title, tags=tags, draft=args.draft)
+                print(f"Post creado: {post}")
+                editor = os.environ.get("EDITOR")
+                if args.edit and editor:
+                    subprocess.run([editor, post], check=False)
+                elif args.edit:
+                    print("  (EDITOR no está definido; abrí el archivo a mano)")
+            elif args.path is None:
                 seeded = seed_content(find_project("."))
                 print(f"Content de ejemplo creado en {seeded}")
             else:
@@ -100,6 +133,9 @@ def main(argv=None):
         elif args.command == "build":
             root = args.root or find_project(".")
             build_project(root, basepath=args.basepath, include_drafts=args.drafts)
+        elif args.command == "serve":
+            root = args.root or find_project(".")
+            serve(root, port=args.port, include_drafts=args.drafts)
         elif args.command == "themes":
             print("Themes de la app:")
             for t in all_themes():

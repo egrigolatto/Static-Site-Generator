@@ -16,6 +16,7 @@ dependencies = [
     "Jinja2>=3.1",             # plantillas de los themes (F2)
     "PyYAML>=6",               # site.yaml (F2)
     "python-frontmatter>=1.1", # metadatos --- en los .md (F2)
+    "watchdog>=3",             # ssg serve --watch: detectar cambios en archivos (F5)
 ]
 
 [project.optional-dependencies]
@@ -31,9 +32,9 @@ ssg = "static_site_generator.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# El scaffold (plantilla de proyectos nuevos) y los themes embebidos viajan
-# con el paquete: son solo archivos de datos, no código.
-"static_site_generator" = ["scaffold/**/*", "themes/**/*"]
+# El scaffold (plantilla de proyectos nuevos), los themes embebidos y la
+# plantilla de posts viajan con el paquete: son datos, no código.
+"static_site_generator" = ["scaffold/**/*", "themes/**/*", "post_template.md"]
 
 [tool.ruff]
 line-length = 100

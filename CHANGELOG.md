@@ -6,6 +6,19 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido (Fase 5 — preview y escritura)
+- `ssg serve`: buildea, sirve `site/` en localhost, y con `watchdog`
+  reconstruye al editar `content/`, `themes/`, `static/` o `site.yaml`
+  (debounce 250 ms); recarga automática del navegador vía polling de
+  `/build-stamp` cada 700 ms (sin websockets; el script live se inyecta
+  solo en modo serve)
+- `ssg new post "Título" [--tags a,b] [--draft] [--edit]`: crea
+  `content/blog/<slug>/index.md` desde la plantilla de post (título, fecha
+  de hoy); `--edit` abre `$EDITOR` si existe; nunca pisa un post existente
+- Un error de contenido en el watch no tumba el servidor (avisa y sigue)
+- Nueva dependencia de runtime: `watchdog` (documentada en
+  `docs/herramientas.md`)
+
 ### Añadido (Fase 4 — sistema de temas)
 - Themes embebidos en la app (`src/static_site_generator/themes/`):
   `default` (oscuro cálido, heredero del look del curso) y `light` (papel
@@ -66,7 +79,6 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   El repo raíz ya no es un proyecto: el ejemplo vive en `examples/demo/`
 
 ### Planificado
-- `ssg serve --watch` con recarga automática y `$EDITOR` (F5)
 - Interfaz TUI con wizard de creación de proyectos (F6)
 
 ## [0.0.1] - 2026-12-01

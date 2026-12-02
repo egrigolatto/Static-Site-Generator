@@ -31,13 +31,13 @@ export PATH="$PWD/.venv/bin:$PATH"        # o activá el venv
 
 # crear un sitio nuevo (opcional: --theme light; `ssg themes` lista los que hay)
 ssg new mi-blog --title "Blog de Prueba" --theme default
+
+# escribir: un post desde plantilla (usa la fecha de hoy; --edit abre $EDITOR)
+ssg new post "Hola mundo" --tags blog --edit
+
+# construir y previsualizar con recarga automática al editar
+ssg serve --root mi-blog        # → http://localhost:8888
 ssg build --root mi-blog --basepath /mi-blog/   # p. ej. para Pages
-
-# cambiar de tema en cualquier momento
-ssg theme add light --root mi-blog && ssg theme use light --root mi-blog
-
-# previsualizar
-cd mi-blog/site && python3 -m http.server 8888
 ```
 
 El repo incluye un proyecto de ejemplo completo en `examples/demo/`
@@ -112,8 +112,8 @@ nada — solo reciben strings.
 
 | Versión | Qué agrega |
 | --- | --- |
-| v0.1 (objetivo) | `ssg serve --watch` con recarga, wizard TUI "crear/editar proyecto", más temas, listado de posts y páginas de tags |
-| v0.2+ | RSS, resaltado de sintaxis, `ssg new post` con plantilla |
+| v0.1 (objetivo) | **Hecho**: formato de proyecto, front matter, plantillas/temas, listing de posts, tags, `serve --watch`, `new post`. Pendiente: interfaz TUI con wizard para crear/editar sitios sin recordar comandos |
+| v0.2+ | Páginas de listado por tag refinadas, RSS, resaltado de sintaxis, más temas, plantilla de repo generable |
 
 Detalle en `CHANGELOG.md`.
 
@@ -126,8 +126,10 @@ src/static_site_generator/
 ├── inline_parser.py   # regex de links/imágenes + splits por delimitadores
 ├── block_parser.py    # bloques, tipos → markdown_to_html_node
 ├── project.py         # site.yaml v1: cargar, validar, crear (scaffold)
-├── builder.py         # render de páginas + build_project → site/
-├── cli.py             # comando `ssg` (new, build, themes, theme add/use/…)
+├── builder.py         # render de páginas + build_project → site/ + create_post
+├── serve.py           # preview con watchdog + recarga automática (F5)
+├── cli.py             # comando `ssg` (new, new post, build, serve, themes, theme …)
+├── post_template.md   # plantilla que usa `ssg new post`
 ├── scaffold/          # proyecto plantilla que copia `ssg new`
 └── themes/            # themes embebidos: default (oscuro), light (papel)
 tests/                 # 129 tests (unittest)

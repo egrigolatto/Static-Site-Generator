@@ -136,10 +136,32 @@ proyecto cuando se quiera editar. Las decisiones completas están en
 - [x] T4.7 Ajustes al pedido original del usuario: `ssg new` sin path seedea
       `content/` del proyecto actual; `theme add` sin nombre lista opciones
 
-## Fases 5-7 (hoja de ruta — se desglosan al comenzar)
+## Fase 5 — Preview y escritura ✅ (pendiente de revisión)
 
-- [ ] **Fase 5 — Preview y escritura**: `ssg serve --watch` con recarga
-      automática, `ssg new post` abre `$EDITOR`, mensajes de error amigables
+- [x] T5.1 `serve.py`: `LiveState` (rebuild con debounce), `enable_live_mode`
+      (script + inyección idempotente del `<script>` live), `DevRequestHandler`
+      (`/build-stamp` + server estático), `serve()` (build inicial,
+      ThreadingHTTPServer, Observer de watchdog sobre content/themes/static/
+      site.yaml, Ctrl-C limpio, error de puerto accionable)
+- [x] T5.2 `ssg new post "Título" [--tags] [--draft] [--edit]`:
+      `create_post` + `post_template.md` embebida (una carpeta por post,
+      slug derivado del título, fecha de hoy; no pisa; `$EDITOR` opcional)
+- [x] T5.3 `watchdog` a dependencias de runtime + documentada en
+      `docs/herramientas.md` (qué es, por qué, descartados polling/inotify)
+- [x] T5.4 Tests: `tests/test_serve.py` — 11 nuevos (create_post x5,
+      inyección idempotente, stamps, debounce, endpoint HTTP real sobre
+      ThreadingHTTPServer en puerto dinámico, .md roto no tumba rebuild)
+      → **163 OK**, ruff limpio
+- [x] T5.5 E2E real verificado: `ssg serve` en :8899 sobre proyecto nuevo →
+      editar `content/index.md` → log muestra `↻ rebuild #2`,
+      `/build-stamp` cambia, página servida incluye el poller
+  - Bug atrapado por el e2e: `serve()` no llamaba `serve_forever()`
+      (connect funcionaba por el backlog del kernel pero nunca respondía)
+  - Criterio: "editás un .md y ves el browser recargarse" — **Logrado**
+    (automatizado hasta el stamp; el reload visual es del navegador)
+
+## Fases 6-7 (hoja de ruta — se desglosan al comenzar)
+
 - [ ] **Fase 6 — TUI**: app interactiva (textual) con menú principal,
       recientes, wizard de creación paso a paso y dashboard del proyecto
 - [ ] **Fase 7 — Dogfooding y release**: blog personal real con la app,

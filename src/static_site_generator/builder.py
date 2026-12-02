@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import unicodedata
+from pathlib import Path
 
 import frontmatter
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -351,6 +352,44 @@ def _write(output_dir, rel_path, html):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
+
+
+# --- escritura de contenido --------------------------------------------------
+
+
+def create_post(root: str, title: str, tags=None, draft: bool = False) -> str:
+    """Crea content/blog/<slug>/index.md desde la plantilla del scaffold.
+
+    Devuelve la ruta del archivo nuevo. Lanza ProjectError si el slug ya
+    existe (no pisa contenido).
+    """
+    from datetime import date
+
+    site = load_site(root)
+    if not title or not title.strip():
+        raise ProjectError("El post necesita un título.")
+    slug = slugify(title)
+    if not slug:
+        raise ProjectError(f"El título '{title}' no produce una ruta válida.")
+
+    dest = Path(site.content_dir) / "blog" / slug / "index.md"
+    if dest.exists():
+        raise ProjectError(f"Ya existe un post en {dest} (elegí otro título).")
+
+    template = (Path(__file__).parent / "post_template.md").read_text(encoding="utf-8")
+    content = (
+        template.replace("__TITLE__", title.strip())
+        .replace("__DATE__", date.today().isoformat())
+    )
+    if tags:
+        content = content.replace(
+            "tags: []", "tags: [" + ", ".join(str(t) for t in tags) + "]"
+        )
+    if draft:
+        content = content.replace("summary:", "draft: true\nsummary:", 1)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(content, encoding="utf-8")
+    return str(dest)
 
 
 # --- API heredada del curso --------------------------------------------------
