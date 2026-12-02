@@ -18,7 +18,16 @@ El **parser de Markdown es propio** (no usa markdown-it, mistune ni Pandoc):
 es el corazón del proyecto y la razón por la que entender/extender el sistema
 está documentado a nivel de token.
 
-**Estado**: `v0.0.1` — motor de conversión, CLI completo y **app TUI** (menú, recientes, wizard de proyecto nuevo, dashboard con build/preview/posts/temas). Ver [Roadmap](#roadmap).
+**Estado**: `v0.1.0` — motor de conversión, CLI completo y **app TUI** (menú, recientes, wizard de proyecto nuevo, dashboard con build/preview/posts/temas). Ver [Roadmap](#roadmap).
+
+## Instalar
+
+```bash
+# desde GitHub (recomendado): con pipx o un venv
+pipx install "git+https://github.com/egrigolatto/Static-Site-Generator.git"
+# o, en el repo:
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+```
 
 ## Demo
 
@@ -98,7 +107,7 @@ partís de una base.
    `post.html.j2`, según front matter o ubicación) que aporta
    header/main/footer, título, estilos y navegación con el `basepath`.
 
-Cada capa tiene sus tests (129) porque son independientes: el parser no
+Cada capa tiene sus tests (170) porque son independientes: el parser no
 conoce HTML, los nodos no conocen Markdown, y las plantillas no conocen
 nada — solo reciben strings.
 
@@ -118,7 +127,7 @@ nada — solo reciben strings.
 
 | Versión | Qué agrega |
 | --- | --- |
-| v0.1 (objetivo) | **Hecho**: formato de proyecto, front matter, plantillas/temas, listing de posts, tags, `serve --watch`, `new post`. Pendiente: interfaz TUI con wizard para crear/editar sitios sin recordar comandos |
+| v0.1 ✅ | Formato de proyecto, front matter, plantillas/temas, listing de posts, tags, `serve --watch`, `new post` e **interfaz TUI** (menú, recientes, wizard, dashboard) |
 | v0.2+ | Páginas de listado por tag refinadas, RSS, resaltado de sintaxis, más temas, plantilla de repo generable |
 
 Detalle en `CHANGELOG.md`.
@@ -138,7 +147,7 @@ src/static_site_generator/
 ├── post_template.md   # plantilla que usa `ssg new post`
 ├── scaffold/          # proyecto plantilla que copia `ssg new`
 └── themes/            # themes embebidos: default (oscuro), light (papel)
-tests/                 # 129 tests (unittest)
+tests/                 # 170 tests (unittest)
 examples/demo/         # proyecto de ejemplo (el sitio del tutorial)
 ```
 

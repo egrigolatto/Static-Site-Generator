@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "static-site-generator"
-version = "0.0.1"
+version = "0.1.0"
 description = "Generador de sitios estáticos con parser de Markdown propio, en Python puro"
 requires-python = ">=3.10"
 license = { text = "MIT" }

@@ -177,7 +177,19 @@ proyecto cuando se quiera editar. Las decisiones completas están en
   - Criterio: "creás y reabrís un sitio sin tipear comandos" — **Logrado**
     en headless; la validación visual en terminal real (`ssg` a secas) es tuya
 
-## Fase 7 (hoja de ruta — se desglosa al comenzar)
+## Fase 7 — Release ✅ (pendiente de acciones del usuario)
 
-- [ ] **Fase 7 — Dogfooding y release**: blog personal real con la app,
-      instalación desde GitHub documentada, tag v0.1
+- [x] T7.1 Versión 0.1.0 en `pyproject.toml` + `__version__`
+- [x] T7.2 CHANGELOG reordenado: `[0.1.0] - 2026-12-02` con las fases F2-F6,
+      Unreleased nuevo para v0.2
+- [x] T7.3 Instalación desde GitHub documentada en README (`pipx install git+…`)
+- [x] T7.4 Roadmap del README coherente con lo entregado (v0.1 ✅)
+- [ ] T7.5 **Usuario**: push + tag `v0.1.0` + release en GitHub
+- [ ] T7.6 **Usuario**: crear su blog real (`ssg` → Nuevo proyecto) y publicar
+  - Criterio: "instalable desde GitHub y v0.1 etiquetado" — la parte de
+    código está hecha; el tag/push y el dogfooding son tuyos
+
+## Estado general
+
+Todas las fases de código (F0-F7.4) completas: **170 tests, CI verde en
+3.10/3.11/3.12, TUI, temas, preview con watch.**

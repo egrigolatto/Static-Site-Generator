@@ -6,6 +6,13 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Planificado (v0.2)
+- RSS/Atom, resaltado de sintaxis, más themes
+- Mejoras de TUI (atajos, feedback de build en vivo)
+- Plantilla de repo generable (proyecto + Actions de deploy)
+
+## [0.1.0] - 2026-12-02
+
 ### Añadido (Fase 6 — interfaz TUI)
 - `ssg` sin argumentos abre la app interactiva (textual): menú principal,
   recientes (MRU persistente), abrir por ruta, wizard de proyecto nuevo
@@ -118,5 +125,6 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 - Suite de tests con `unittest` (123 casos), incluyendo tests de sistema de
   archivos con directorios temporales
 
-[Unreleased]: https://github.com/egrigolatto/Static-Site-Generator/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/egrigolatto/Static-Site-Generator/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/egrigolatto/Static-Site-Generator/releases/tag/v0.1.0
 [0.0.1]: https://github.com/egrigolatto/Static-Site-Generator/releases/tag/v0.0.1
