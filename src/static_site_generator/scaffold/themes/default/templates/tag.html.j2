@@ -1,0 +1,16 @@
+{% extends "base.html.j2" %}
+{% block main %}
+<section class="post-list">
+  <h1>Etiquetas: {{ page.tag_name }}</h1>
+  <ul>
+  {%- for p in posts %}
+    <li>
+      <a class="post-list-title" href="{{ p.url }}">{{ p.title }}</a>
+      {%- if p.date %} <time datetime="{{ p.date }}">{{ p.date }}</time>{% endif %}
+      {%- if p.summary %}<p class="post-summary">{{ p.summary }}</p>{% endif %}
+    </li>
+  {%- endfor %}
+  </ul>
+  <p><a href="{{ page.basepath }}tags/">← todas las etiquetas</a></p>
+</section>
+{% endblock %}

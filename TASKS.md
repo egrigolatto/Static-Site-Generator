@@ -87,10 +87,30 @@ proyecto cuando se quiera editar. Las decisiones completas están en
     post con layout post, fecha/tags, menú con basepath y css copiado;
     `examples/demo` genera sus 5 páginas; wheel incluye el scaffold
 
-## Fases 3-7 (hoja de ruta — se desglosan al comenzar)
+## Fase 3 — Funciones de blog ✅ (pendiente de revisión)
 
-- [ ] **Fase 3 — Funciones de blog**: listado por fecha en la home,
-      páginas de tags (listados `tags/<tag>/index.html`)
+- [x] T3.1 Home con "Últimas entradas": listado de posts ordenado por fecha
+      desc (sin fecha al final), con resumen del primer párrafo (≤140 chars)
+      y campo `summary:` explícito en front matter como override
+- [x] T3.2 Páginas de tags automáticas: `tags/<slug>/index.html` (slug sin
+      acentos), hub `tags/index.html` con contadores, chips de tags
+      enlazados en el layout post
+- [x] T3.3 Dedupe del h1 inicial en posts (plantilla ya muestra el título);
+      fallbacks: theme sin `index/tag/tags.html.j2` → sin listing ni tags,
+      nunca rompe
+- [x] T3.4 Plantillas nuevas en scaffold + theme classic del demo
+      (index/tag/tags + post actualizado, CSS de listados), menú "Etiquetas"
+- [x] T3.5 Tests: 8 nuevos (orden por fecha, resumen derivado/explícito,
+      hub con contadores, acentos en slugs, draft ausente en listing/tags,
+      dedupe h1, theme sin plantillas de listing) → **137 OK**, ruff limpio
+  - Fix de bug incluido: el strip de tags del resumen se comía el `<`
+      literal de "Back Home" (regex ahora exige tag bien formada)
+  - Criterio de aceptación: "navegás un sitio de prueba entre posts" —
+    **Logrado**: demo genera 10 páginas (5 contenido + 4 tags + hub) con
+    listing en home, links Back Home y chips navegables
+
+## Fases 4-7 (hoja de ruta — se desglosan al comenzar)
+
 - [ ] **Fase 4 — Temas**: pulir contrato de tema, 2 temas listos (default +
       oscuro), selector en wizard
 - [ ] **Fase 5 — Preview y escritura**: `ssg serve --watch` con recarga

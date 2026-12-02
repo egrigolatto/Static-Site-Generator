@@ -141,7 +141,8 @@ class TestBuildProject(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._project(tmp)
             stats = build_project(root)
-            self.assertEqual(stats["generated"], 2)  # index + hola-mundo
+            # index + hola-mundo + 2 páginas de tag + hub de tags
+            self.assertEqual(stats["generated"], 5)
             index_html = _read(os.path.join(root, "site", "index.html"))
             # layout completo: header + main + footer
             self.assertIn('<header class="site-header">', index_html)
@@ -161,7 +162,7 @@ class TestBuildProject(unittest.TestCase):
             post = _read(os.path.join(root, "site", "blog", "hola-mundo.html"))
             self.assertIn('<article class="post">', post)
             self.assertIn("2026-12-02", post)  # fecha del front matter
-            self.assertIn('<span class="tag">primer-post</span>', post)
+            self.assertIn('<a class="tag" href="/tags/primer-post/">primer-post</a>', post)
             # páginas no-home llevan el título del sitio como sufijo
             self.assertIn("<title>Hola, mundo · Mi Sitio</title>", post)
 
@@ -230,6 +231,155 @@ class TestBuildProject(unittest.TestCase):
             shutil.rmtree(os.path.join(root, "content"))
             with self.assertRaises(ProjectError):
                 build_project(root)
+
+
+class TestBlogFeatures(unittest.TestCase):
+    def _project(self, tmp, posts=None):
+        dest = os.path.join(tmp, "sitio")
+        create_project(dest, title="Blog")
+        if posts is not None:
+            blog = os.path.join(dest, "content", "blog")
+            shutil.rmtree(blog)  # arrancamos de cero, sin el post scaffold
+            os.makedirs(blog)
+        for name, body in (posts or {}).items():
+            with open(os.path.join(blog, name), "w", encoding="utf-8") as f:
+                f.write(body)
+        return dest
+
+    def test_home_lists_posts_sorted_by_date(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {
+                    "viejo.md": "---\ntitle: Viejo\ndate: 2026-01-01\n---\n\nintro vieja",
+                    "nuevo.md": "---\ntitle: Nuevo\ndate: 2026-05-01\n---\n\nintro nueva",
+                    "sin-fecha.md": "---\ntitle: Sin fecha\n---\n\nhola",
+                },
+            )
+            build_project(root)
+            home = _read(os.path.join(root, "site", "index.html"))
+            self.assertIn("Últimas entradas", home)
+            self.assertLess(home.index("Nuevo"), home.index("Viejo"))
+            self.assertLess(home.index("Viejo"), home.index("Sin fecha"))  # null al final
+
+    def test_summary_is_first_paragraph_trimmed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            long_text = "palabra " * 60
+            root = self._project(
+                tmp,
+                {
+                    "p.md": (
+                        f"---\ntitle: Post\ndate: 2026-03-03\n---\n\n{long_text}\n"
+                        "\notro parrafo"
+                    ),
+                },
+            )
+            build_project(root)
+            home = _read(os.path.join(root, "site", "index.html"))
+            self.assertIn("class=\"post-summary\"", home)
+            self.assertIn("palabra palabra", home)
+            self.assertNotIn("otro parrafo", home)  # solo el primer párrafo
+            self.assertIn("…", home)  # recortado con elipsis
+
+    def test_tag_page_and_hub(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {
+                    "a.md": "---\ntitle: Alpha\ndate: 2026-02-01\ntags: [python, web]\n---\n\na",
+                    "b.md": "---\ntitle: Beta\ndate: 2026-02-02\ntags: [python]\n---\n\nb",
+                },
+            )
+            stats = build_project(root)
+            self.assertEqual(stats["tags"], 2)  # python + web
+            python = _read(os.path.join(root, "site", "tags", "python", "index.html"))
+            self.assertIn("Alpha", python)
+            self.assertIn("Beta", python)
+            web = _read(os.path.join(root, "site", "tags", "web", "index.html"))
+            self.assertIn("Alpha", web)
+            self.assertNotIn("Beta", web)
+            hub = _read(os.path.join(root, "site", "tags", "index.html"))
+            self.assertIn("(2)", hub)  # python tiene 2 posts
+            self.assertIn("(1)", hub)  # web tiene 1
+
+    def test_tag_slug_strips_accents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {"x.md": "---\ntitle: X\ndate: 2026-01-01\ntags: [Análisis profundo]\n---\n\nx"},
+            )
+            build_project(root)
+            self.assertTrue(
+                os.path.isfile(
+                    os.path.join(root, "site", "tags", "analisis-profundo", "index.html")
+                )
+            )
+            post = _read(os.path.join(root, "site", "blog", "x.html"))
+            self.assertIn('href="/tags/analisis-profundo/"', post)
+
+    def test_draft_post_absent_everywhere(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {
+                    "ok.md": "---\ntitle: Visible\ndate: 2026-01-01\ntags: [live]\n---\n\nv",
+                    "no.md": "---\ntitle: Secreto\ndate: 2026-01-02\ntags: [secreto]\n---\n\ns",
+                },
+            )
+            # marcar no.md como draft
+            path = os.path.join(root, "content", "blog", "no.md")
+            data = _read(path).replace("date: 2026-01-02", "date: 2026-01-02\ndraft: true")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(data)
+            build_project(root)
+            home = _read(os.path.join(root, "site", "index.html"))
+            self.assertNotIn("Secreto", home)
+            self.assertFalse(os.path.exists(os.path.join(root, "site", "tags", "secreto")))
+            self.assertFalse(os.path.exists(os.path.join(root, "site", "blog", "no.html")))
+
+    def test_post_deduplicates_h1(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {"dup.md": "---\ntitle: Mismo\ndate: 2026-01-01\n---\n\n# Mismo\n\ntexto"},
+            )
+            build_project(root)
+            post = _read(os.path.join(root, "site", "blog", "dup.html"))
+            self.assertEqual(post.count("<h1>"), 1)
+            self.assertIn("texto", post)
+
+    def test_summary_override_and_literal_lt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp,
+                {
+                    "a.md": (
+                        "---\ntitle: A\ndate: 2026-01-01\n"
+                        "summary: Resumen a medida\n---\n\n# A\n\nalgo raro"
+                    ),
+                    "b.md": "---\ntitle: B\ndate: 2026-01-02\n---\n\n[< Back Home](/)\n\ncuerpo",
+                },
+            )
+            build_project(root)
+            home = _read(os.path.join(root, "site", "index.html"))
+            self.assertIn("Resumen a medida", home)
+            self.assertNotIn("algo raro", home)  # el summary explícito manda
+            # el primer párrafo de B tiene un `<` literal: el strip de
+            # etiquetas solo quita tags bien formadas, y Jinja lo escapa
+            self.assertIn("&lt; Back Home", home)
+
+    def test_theme_without_listing_templates_falls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(
+                tmp, {"p.md": "---\ntitle: P\ndate: 2026-01-01\ntags: [t]\n---\n\nhola"}
+            )
+            tpl = os.path.join(root, "themes", "default", "templates")
+            for extra in ("index.html.j2", "tag.html.j2", "tags.html.j2"):
+                os.remove(os.path.join(tpl, extra))
+            stats = build_project(root)
+            self.assertEqual(stats["generated"], 2)  # index + p, sin tags
+            home = _read(os.path.join(root, "site", "index.html"))
+            self.assertNotIn("Últimas entradas", home)
 
 
 if __name__ == "__main__":

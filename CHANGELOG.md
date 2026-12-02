@@ -6,6 +6,20 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido (Fase 3 — funciones de blog)
+- Home (`index.md`) lista automáticamente los posts en "Últimas entradas",
+  ordenados por fecha (desc; sin fecha al final), con resumen del primer
+  párrafo recortado a 140 caracteres
+- Páginas de tags generadas automáticamente (`tags/<slug>/index.html`,
+  slugs sin acentos) + hub `tags/index.html` con contadores; los chips de
+  tags de cada post enlazan a su página
+- Campo `summary:` en el front matter para fijar el resumen del listado
+  (si falta, se deriva del primer párrafo)
+- Los posts bajo `blog/` eliminan el h1 duplicado del body cuando la
+  plantilla ya muestra el título, y usan la fecha/tags del front matter
+- El theme puede omitir `index/tag/tags.html.j2`: el build退化 a `page` y
+  no genera páginas de tags (fallback documentado)
+
 ### Añadido (Fase 2 — formato de proyecto)
 - Modelo "proyecto de sitio": `site.yaml` versionado (`format_version: 1`)
   con título, autor, idioma, basepath, theme y menú; validación con errores
@@ -26,13 +40,14 @@ adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   en `docs/herramientas.md`)
 
 ### Cambiado
+- CI: matriz Python 3.10/3.11/3.12 (valida `requires-python` de verdad) y
+  paso e2e de humo (`ssg build --root examples/demo` + asserts al HTML)
 - **Breaking (interno)**: eliminada la API `generate_page`/
   `generate_pages_recursive` basada en `template.html` con `{{ Title }}`;
   el pipeline es ahora `load_site → render_page → build_project`.
   El repo raíz ya no es un proyecto: el ejemplo vive en `examples/demo/`
 
 ### Planificado
-- Funciones de blog: listado de posts por fecha en la home, páginas de tags (F3)
 - Sistema de temas formal + 2 temas pulidos (F4)
 - `ssg serve --watch` con recarga automática y `$EDITOR` (F5)
 - Interfaz TUI con wizard de creación de proyectos (F6)

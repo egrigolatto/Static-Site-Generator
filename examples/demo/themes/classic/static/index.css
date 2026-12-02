@@ -128,3 +128,12 @@ img {
 ::-webkit-scrollbar-corner {
   background: #1f1c25;
 }
+/* listado de posts y tags (F3) */
+.post-list { margin-top: 40px; }
+.post-list ul { list-style: none; padding-left: 0; }
+.post-list li { margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #3a3545; }
+.post-list-title { font-size: 1.15em; font-weight: 900; }
+.post-list time, .tags-hub .count { color: #9e9680; font-size: 0.85em; }
+.post-summary { margin: 6px 0 0; color: #9e9680; }
+.tags-hub { list-style: none; padding-left: 0; }
+a.tag { display: inline-block; border-bottom: none; background: #2a2633; border-radius: 4px; padding: 2px 8px; margin-right: 4px; }

@@ -3,6 +3,7 @@ title: Why Tom Bombadil Was a Mistake
 date: 2026-11-20
 tags: [lotr, crítica]
 draft: false
+summary: El único personaje invencible de la literatura fantástica... y la razón por la que nadie se toma en serio el capítulo donde aparece.
 ---
 
 # Why Tom Bombadil Was a Mistake

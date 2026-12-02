@@ -111,3 +111,44 @@ img {
   padding: 2px 8px;
   margin-right: 4px;
 }
+
+a.tag {
+  display: inline-block;
+  border-bottom: none;
+}
+
+.post-list {
+  margin-top: 40px;
+}
+
+.post-list ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.post-list li {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #3a3545;
+}
+
+.post-list-title {
+  font-size: 1.15em;
+  font-weight: 900;
+}
+
+.post-list time,
+.tags-hub .count {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.post-summary {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.tags-hub {
+  list-style: none;
+  padding-left: 0;
+}

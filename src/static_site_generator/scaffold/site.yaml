@@ -18,3 +18,5 @@ theme: default
 menu:
   - label: Inicio
     path: /
+  - label: Etiquetas
+    path: tags/

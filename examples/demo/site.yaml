@@ -11,3 +11,5 @@ menu:
     path: /
   - label: Contacto
     path: contact/
+  - label: Etiquetas
+    path: tags/

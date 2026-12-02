@@ -1,11 +1,16 @@
 """Motor de construcción de proyectos de sitio.
 
-Flujo: site.yaml → content/*.md (con front matter opcional) → plantillas
-Jinja2 del theme activo → sitio estático completo en site/.
+Flujo (F3): site.yaml → content/*.md (front matter opcional) → dos pasadas:
+  1. COLECCIÓN: cada .md → dict de página (título, html del parser, fecha,
+     tags, layout resuelto). De acá sale también la lista `posts` ordenada.
+  2. RENDER: cada página (y las páginas de tags generadas) pasa por su
+     plantilla Jinja del theme activo → site/.
 """
 
 import os
+import re
 import shutil
+import unicodedata
 
 import frontmatter
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -18,6 +23,8 @@ from static_site_generator.project import (
     normalize_basepath,
     validate_theme,
 )
+
+SUMMARY_MAX = 140
 
 
 def extract_title(markdown: str) -> str:
@@ -54,83 +61,225 @@ def _rewrite_content_urls(html: str, basepath: str) -> str:
     )
 
 
-def _select_layout(rel_path: str, metadata: dict) -> str:
-    """Qué plantilla usa la página: front matter `layout` manda; si no,
-    todo lo que vive bajo blog/ se trata como post."""
-    explicit = metadata.get("layout")
-    if explicit:
-        return f"{explicit}.html.j2"
+def slugify(text: str) -> str:
+    """'Análisis profundo' → 'analisis-profundo' (para rutas de tags)."""
+    text = unicodedata.normalize("NFKD", str(text))
+    text = text.encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _summary_from_html(content_html: str) -> str:
+    """Primer párrafo, sin etiquetas, recortado: el resumen del listado.
+    Solo quita etiquetas bien formadas (`<p>`, `</a>`...): un `<` literal
+    en el texto (el parser no escapa HTML) NO debe comerse el resumen."""
+    match = re.search(r"<p>(.*?)</p>", content_html, re.DOTALL)
+    if not match:
+        return ""
+    text = re.sub(r"</?[a-zA-Z][^>]*>", "", match.group(1)).strip()
+    return (text[:SUMMARY_MAX].rstrip() + "…") if len(text) > SUMMARY_MAX else text
+
+
+def _strip_leading_h1(content_html: str) -> str:
+    """En un post la plantilla ya muestra el título como <h1>; si el body
+    empieza con el mismo h1 (costumbre heredada del curso), se lo quita
+    para no duplicarlo."""
+    return re.sub(r"^<div><h1>.*?</h1>", "<div>", content_html, count=1)
+
+
+def _resolve_layout(site: Site, rel_path: str, metadata: dict) -> str:
+    """Elige plantilla: layout explícito del front matter > index del sitio
+    (si el theme tiene index.html.j2) > blog/** como post (si existe
+    post.html.j2) > page. Siempre cae a un template que exista."""
+
+    def exists(name):
+        return os.path.isfile(os.path.join(site.theme_templates_dir, name))
+
+    candidates = []
+    if metadata.get("layout"):
+        candidates.append(f"{metadata['layout']}.html.j2")
+    if rel_path == "index.md":
+        candidates.append("index.html.j2")
     if rel_path.startswith("blog/"):
-        return "post.html.j2"
-    return "page.html.j2"
-
-
-def render_page(env: Environment, site: Site, theme: dict, md_path: str, include_drafts=False):
-    """Renderiza un .md del proyecto.
-
-    Devuelve (ruta_relativa_salida, html) o None si es borrador y no se
-    piden borradores.
-    """
-    rel = os.path.relpath(md_path, site.content_dir).replace(os.sep, "/")
-    post = frontmatter.load(md_path)
-    metadata = post.metadata or {}
-
-    if metadata.get("draft") and not include_drafts:
-        return None
-
-    content_html = _rewrite_content_urls(
-        markdown_to_html_node(post.content).to_html(), site.basepath
+        candidates.append("post.html.j2")
+    candidates.append("page.html.j2")
+    for candidate in candidates:
+        if exists(candidate):
+            return candidate
+    raise ProjectError(
+        f"El theme '{site.theme}' no tiene plantillas en "
+        f"{site.theme_templates_dir} (buscó {candidates[-1]})."
     )
-    title = str(metadata.get("title") or "").strip()
-    if not title:
-        title = extract_title(post.content)
 
-    date_value = metadata.get("date")
-    if date_value is not None and not isinstance(date_value, str):
-        # yaml parsea fechas como datetime.date/datetime
-        date_value = str(date_value)
 
-    output_rel = rel[: -len(".md")] + ".html"
+def _md_files(content_dir: str) -> list[str]:
+    found = []
+    for dirpath, _, filenames in os.walk(content_dir):
+        for name in filenames:
+            if name.endswith(".md"):
+                found.append(os.path.join(dirpath, name))
+    return sorted(found)
+
+
+def collect_pages(site: Site, include_drafts: bool = False):
+    """Pasada 1: lee cada .md y devuelve (páginas, borradores_omitidos)."""
+    pages = []
+    skipped = 0
+    for md_path in _md_files(site.content_dir):
+        post = frontmatter.load(md_path)
+        metadata = post.metadata or {}
+        if metadata.get("draft") and not include_drafts:
+            skipped += 1
+            continue
+
+        rel = os.path.relpath(md_path, site.content_dir).replace(os.sep, "/")
+        layout = _resolve_layout(site, rel, metadata)
+        body = markdown_to_html_node(post.content).to_html()
+        body = _rewrite_content_urls(body, site.basepath)
+        if layout == "post.html.j2":
+            body = _strip_leading_h1(body)
+
+        title = str(metadata.get("title") or "").strip()
+        if not title:
+            title = extract_title(post.content)
+
+        date_value = metadata.get("date")
+        if date_value is not None and not isinstance(date_value, str):
+            date_value = str(date_value)  # yaml → datetime.date
+
+        output_rel = rel[: -len(".md")] + ".html"
+        summary = str(metadata.get("summary") or "").strip()
+        if not summary and layout == "post.html.j2":
+            summary = _summary_from_html(body)
+        pages.append(
+            {
+                "title": title,
+                "content_html": body,
+                "summary": summary,
+                "date": date_value,
+                "tags": [
+                    {"name": str(t), "slug": slugify(str(t))}
+                    for t in metadata.get("tags") or []
+                ],
+                "layout": layout,
+                "output": output_rel,
+                "url": site.basepath + output_rel,
+                "source": rel,
+                "is_home": rel == "index.md",
+            }
+        )
+
+    pages.sort(key=lambda p: p["output"])
+    return pages, skipped
+
+
+def posts_of(pages: list) -> list:
+    """Los posts (páginas con layout post), más recientes primero; los que
+    no tienen fecha quedan al final."""
+    posts = [p for p in pages if p["layout"] == "post.html.j2"]
+    posts.sort(
+        key=lambda p: (p["date"] is not None, p["date"] or ""), reverse=True
+    )
+    return [
+        {
+            "title": p["title"],
+            "url": p["url"],
+            "date": p["date"],
+            "summary": p.get("summary") or _summary_from_html(p["content_html"]),
+            "tags": p["tags"],
+        }
+        for p in posts
+    ]
+
+
+def _site_context(site: Site, theme: dict) -> dict:
+    return {
+        "title": site.title,
+        "author": site.author,
+        "language": site.language,
+        "basepath": site.basepath,
+        "menu": [
+            {"label": item["label"], "url": site.basepath + item["path"]}
+            for item in site.menu
+        ],
+    }
+
+
+def tag_pages_for(site: Site, pages: list, posts: list, templates_dir: str):
+    """Páginas generadas: una por etiqueta + hub /tags/ (si hay templates)."""
+    generated = []
+    tags_with_posts = {}
+    for p in pages:
+        if p["layout"] != "post.html.j2":
+            continue
+        for tag in p["tags"]:
+            tags_with_posts.setdefault(tag["slug"], {"name": tag["name"], "posts": []})
+            tags_with_posts[tag["slug"]]["posts"].append(p)
+
+    if os.path.isfile(os.path.join(templates_dir, "tag.html.j2")):
+        for slug, info in sorted(tags_with_posts.items()):
+            rows = posts_of(info["posts"])
+            generated.append(
+                {
+                    "kind": "tag",
+                    "tag_name": info["name"],
+                    "output": f"tags/{slug}/index.html",
+                    "url": site.basepath + f"tags/{slug}/index.html",
+                    "title": f"Etiquetas: {info['name']}",
+                    "posts": rows,
+                    "all_tags": [],
+                }
+            )
+
+    if os.path.isfile(os.path.join(templates_dir, "tags.html.j2")):
+        all_tags = [
+            {
+                "name": info["name"],
+                "url": site.basepath + f"tags/{slug}/index.html",
+                "count": len(info["posts"]),
+            }
+            for slug, info in sorted(tags_with_posts.items())
+        ]
+        generated.append(
+            {
+                "kind": "tags_hub",
+                "output": "tags/index.html",
+                "url": site.basepath + "tags/index.html",
+                "title": "Etiquetas",
+                "posts": [],
+                "all_tags": all_tags,
+            }
+        )
+    return generated
+
+
+def render_to_html(env, site: Site, theme: dict, page: dict, posts: list) -> str:
+    """Construye el contexto Jinja y renderiza la plantilla de la página."""
     context = {
-        "site": {
-            "title": site.title,
-            "author": site.author,
-            "language": site.language,
-            "basepath": site.basepath,
-            "menu": [
-                {"label": item["label"], "url": site.basepath + item["path"]}
-                for item in site.menu
-            ],
-        },
+        "site": _site_context(site, theme),
         "theme": theme,
+        "posts": posts,
+        "all_tags": page.get("all_tags", []),
         "page": {
-            "title": title,
-            "content": content_html,
-            "date": date_value,
-            "tags": metadata.get("tags") or [],
-            "source": rel,
-            "url": site.basepath + output_rel,
+            "title": page["title"],
+            "content": page.get("content_html", ""),
+            "date": page.get("date"),
+            "tags": page.get("tags", []),
+            "tag_name": page.get("tag_name"),
+            "source": page.get("source", ""),
+            "url": page["url"],
             "basepath": site.basepath,
-            "is_home": rel == "index.md",
+            "is_home": page.get("is_home", False),
         },
     }
-    template_name = _select_layout(rel, metadata)
-    try:
-        template = env.get_template(template_name)
-    except Exception as e:
-        raise ProjectError(
-            f"El theme '{site.theme}' no tiene la plantilla '{template_name}' "
-            f"(usada por {rel})."
-        ) from e
-    return output_rel, template.render(context)
+    return env.get_template(page["layout"]).render(context)
 
 
 def build_project(root: str, basepath: str | None = None, include_drafts: bool = False) -> dict:
     """Construye todo el proyecto en `<proyecto>/site/`.
 
-    basepath: si se pasa, pisa la configuración de site.yaml (útil para
-    generar una variante destino otro hosting sin editar archivos).
-    Devuelve {"generated": n, "skipped_drafts": n}.
+    basepath: si se pasa, pisa la configuración de site.yaml para esta
+    corrida (útil para generar variantes destino otro hosting).
+    Devuelve {"generated": n, "skipped_drafts": n, "tags": n}.
     """
     site = load_site(root)
     if basepath is not None:
@@ -154,35 +303,54 @@ def build_project(root: str, basepath: str | None = None, include_drafts: bool =
     if os.path.isdir(site.static_dir):
         merge_directory(site.static_dir, site.output_dir)
 
-    # 2. páginas
+    # 2. colecciones
     env = Environment(
         loader=FileSystemLoader(site.theme_templates_dir),
         undefined=StrictUndefined,
-        autoescape=True,  # títulos y textos del front matter van escapados;
-        # el HTML del parser entra explícitamente con |safe en las plantillas
+        autoescape=True,  # títulos/metadatos van escapados; el HTML del
+        # parser entra explícitamente con |safe en las plantillas
     )
-    generated = 0
-    skipped = 0
-    for dirpath, _, filenames in os.walk(site.content_dir):
-        for name in sorted(filenames):
-            if not name.endswith(".md"):
-                continue
-            result = render_page(env, site, theme, os.path.join(dirpath, name), include_drafts)
-            if result is None:
-                skipped += 1
-                continue
-            output_rel, html = result
-            out_path = os.path.join(site.output_dir, output_rel)
-            os.makedirs(os.path.dirname(out_path), exist_ok=True)
-            with open(out_path, "w", encoding="utf-8") as f:
-                f.write(html)
-            generated += 1
-            print(f"  {output_rel}")
+    pages, skipped = collect_pages(site, include_drafts)
+    posts = posts_of(pages)
 
-    summary = {"generated": generated, "skipped_drafts": skipped}
+    # 3. render de páginas de contenido
+    generated = 0
+    for page in pages:
+        html = render_to_html(env, site, theme, page, posts)
+        _write(site.output_dir, page["output"], html)
+        generated += 1
+        print(f"  {page['output']}")
+
+    # 4. páginas de tags
+    tag_pages = tag_pages_for(site, pages, posts, site.theme_templates_dir)
+    for tag_page in tag_pages:
+        layout = {
+            "tag": "tag.html.j2",
+            "tags_hub": "tags.html.j2",
+        }[tag_page["kind"]]
+        html = render_to_html(
+            env,
+            site,
+            theme,
+            {**tag_page, "layout": layout, "content_html": "", "is_home": False},
+            tag_page["posts"],
+        )
+        _write(site.output_dir, tag_page["output"], html)
+        generated += 1
+        print(f"  {tag_page['output']} (tag)")
+
+    n_tags = sum(1 for t in tag_pages if t["kind"] == "tag")
+    summary = {"generated": generated, "skipped_drafts": skipped, "tags": n_tags}
     extra = f", {skipped} borradores omitidos" if skipped else ""
     print(f"Sitio generado: {generated} páginas{extra}")
     return summary
+
+
+def _write(output_dir, rel_path, html):
+    out_path = os.path.join(output_dir, rel_path)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(html)
 
 
 # --- API heredada del curso --------------------------------------------------

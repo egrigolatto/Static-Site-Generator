@@ -2,6 +2,7 @@
 title: Why Glorfindel is More Impressive than Legolas
 date: 2026-11-15
 tags: [lotr, análisis]
+summary: Glorfindel aparece cuatro párrafos en todo el libro y aun así salva a Frodo, incomoda a un balrog y le gana la carrera a una costa entera.
 ---
 
 # Why Glorfindel is More Impressive than Legolas

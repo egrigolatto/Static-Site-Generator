@@ -1,3 +1,10 @@
+---
+title: The Unparalleled Majesty of "The Lord of the Rings"
+date: 2026-11-25
+tags: [lotr, cine]
+summary: De cómo Jackson filmó párrafos enteros de apéndices y nos hizo creer que entendíamos élfico.
+---
+
 # The Unparalleled Majesty of "The Lord of the Rings"
 
 [< Back Home](/)
