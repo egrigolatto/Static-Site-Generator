@@ -1,3 +1,10 @@
+---
+title: Why Tom Bombadil Was a Mistake
+date: 2026-11-20
+tags: [lotr, crítica]
+draft: false
+---
+
 # Why Tom Bombadil Was a Mistake
 
 [< Back Home](/)

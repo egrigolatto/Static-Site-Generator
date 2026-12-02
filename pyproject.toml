@@ -13,8 +13,9 @@ license = { text = "MIT" }
 authors = [{ name = "Emanuel Grigolatto" }]
 keywords = ["static-site", "generator", "markdown", "blog"]
 dependencies = [
-    # Por ahora, cero dependencias de runtime: el parser es propio (stdlib).
-    # En F2 se sumarán Jinja2 y PyYAML, documentadas en docs/herramientas.md.
+    "Jinja2>=3.1",             # plantillas de los themes (F2)
+    "PyYAML>=6",               # site.yaml (F2)
+    "python-frontmatter>=1.1", # metadatos --- en los .md (F2)
 ]
 
 [project.optional-dependencies]
@@ -28,6 +29,11 @@ ssg = "static_site_generator.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# El scaffold (plantilla de proyectos nuevos) vive dentro del paquete y debe
+# instalarse con él: son solo archivos de datos, no código.
+"static_site_generator" = ["scaffold/**/*"]
 
 [tool.ruff]
 line-length = 100

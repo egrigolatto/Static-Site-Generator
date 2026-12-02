@@ -1,0 +1,13 @@
+# Proyecto de ejemplo de la app (el sitio del curso, migrado al formato v1).
+# Sirve de smoke-test del pipeline completo y de referencia para proyectos.
+format_version: 1
+title: Tolkien Fan Club
+author: Emanuel
+language: es
+basepath: "/"
+theme: classic
+menu:
+  - label: Inicio
+    path: /
+  - label: Contacto
+    path: contact/

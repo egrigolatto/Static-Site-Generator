@@ -1,0 +1,20 @@
+# Configuración del proyecto de sitio.
+# Este archivo ES el marcador de proyecto: la app reconoce una carpeta como
+# sitio porque contiene site.yaml (o lo busca hacia arriba).
+format_version: 1
+
+title: __TITLE__
+author: ""
+language: es
+
+# Prefijo donde se servirá el sitio. "/" para dominio propio;
+# "/usuario/repo/" para GitHub Pages en subcarpeta.
+basepath: "/"
+
+# Carpeta dentro de themes/ con los templates y estilos del sitio.
+theme: default
+
+# Enlaces del header. `path` relativo a la raíz del sitio (sin basepath).
+menu:
+  - label: Inicio
+    path: /

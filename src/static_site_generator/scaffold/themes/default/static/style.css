@@ -1,0 +1,113 @@
+/* Tema default — estilos base del sitio */
+
+:root {
+  --bg: #1f1c25;
+  --fg: #f0e6d1;
+  --accent: #dda15e;
+  --muted: #a99e8c;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: "Georgia", serif;
+  line-height: 1.7;
+  margin: 0;
+  padding: 0 20px 40px;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px 0;
+  border-bottom: 1px solid #3a3545;
+  margin-bottom: 30px;
+}
+
+.site-title {
+  font-size: 1.3em;
+  font-weight: 900;
+}
+
+.site-nav a {
+  margin-left: 14px;
+}
+
+.site-footer {
+  margin-top: 50px;
+  padding-top: 20px;
+  border-top: 1px solid #3a3545;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+b, strong {
+  font-weight: 900;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--accent);
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+h1 { font-size: 2.2em; }
+h2 { font-size: 1.6em; }
+h3 { font-size: 1.3em; }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 2px solid var(--accent);
+}
+
+code {
+  background-color: #2a2633;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.95em;
+}
+
+pre code {
+  display: block;
+  padding: 14px;
+  overflow-x: auto;
+}
+
+blockquote {
+  border-left: 4px solid var(--accent);
+  margin-left: 0;
+  padding-left: 16px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.post-header {
+  margin-bottom: 20px;
+}
+
+.post-date,
+.post-tags {
+  color: var(--muted);
+  font-size: 0.9em;
+  margin: 4px 0;
+}
+
+.tag {
+  background-color: #2a2633;
+  border-radius: 4px;
+  padding: 2px 8px;
+  margin-right: 4px;
+}

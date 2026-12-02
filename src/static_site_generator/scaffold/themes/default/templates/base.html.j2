@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="{{ site.language }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ page.title }}{% if page.is_home == false %} · {{ site.title }}{% endif %}</title>
+    <link href="{{ page.basepath }}{{ theme.stylesheet }}" rel="stylesheet" />
+  </head>
+  <body>
+    {% include "partials/header.html.j2" %}
+    <main>
+      {% block main %}{{ page.content | safe }}{% endblock %}
+    </main>
+    {% include "partials/footer.html.j2" %}
+  </body>
+</html>

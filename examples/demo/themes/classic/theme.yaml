@@ -1,0 +1,4 @@
+name: classic
+version: 1
+# CSS histórico del curso (conservado tal cual como theme de ejemplo).
+stylesheet: index.css
